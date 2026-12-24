@@ -2494,7 +2494,7 @@ stages:
               
               GRAPH_BASE = "https://graph.microsoft.com/v1.0"
               GRAPH_BETA = "https://graph.microsoft.com/beta"
-              BLOB_ACCOUNT_URL = "https://enrollmentfuncstorage.blob.core.windows.net"
+              BLOB_ACCOUNT_URL = "https://examplestorage.blob.core.windows.net"
               CONTAINER_NAME = "inventory-enrollment-data"
               BLOB_PATH = "production/intune.csv"
               COMPUTERS_CSV = "deployment/enroll/computers.csv"
