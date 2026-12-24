@@ -67,17 +67,12 @@ omaSettings:
   # ASR Only Exclusions -- single consolidated list for the entire fleet.
   #
   # IMPORTANT: do NOT add this OMA-URI to any other profile. Intune treats
-  # duplicate OMA-URIs across assigned profiles as conflicts; multiple
-  # per-app profiles setting this URI caused 200+ device conflicts in the
-  # past. Add new app paths to the value block below.
+  # duplicate OMA-URIs across assigned profiles as conflicts. Add new app paths to the value block below.
   #
   # Defender CSP parses the value as newline-separated paths (wildcards OK)
   # -- so the value MUST contain only paths, no inline comments.
   # Inventory of what's in the list, grouped by purpose:
-  #   - BookManager (Gallery)        -- \\bateson\bm\* network share
-  #   - F9 Reporter (Finance)        -- C:\F9Reporter\* Excel-launched
-  #   - Hasselblad FlexColor scanner -- needs ASR rule b2b3f03d exemption
-  #   - Sorbis (Curriculum)          -- C:\Program Files\sorbis\* (added 2026-05)
+  #   - Example app               -- C:\Program Files\ExampleApp\*
   #   - Developer toolchains         -- pwsh, go, node, python, .NET, MSBuild
   # =========================================================================
   - name: "ASR Only Exclusions"
@@ -85,16 +80,8 @@ omaSettings:
     dataType: String
     omaUri: "./Device/Vendor/MSFT/Policy/Config/Defender/AttackSurfaceReductionOnlyExclusions"
     value: |-
-      \\bateson\bm\bkmngr.exe
-      \\bateson\bm\*.dll
-      C:\F9Reporter\F9R.exe
-      C:\F9Reporter\F9CM64.exe
-      C:\F9Reporter\F9CM32.exe
-      C:\F9Reporter\F9Scheduler.exe
-      C:\F9Reporter\*.dll
-      C:\Program Files\Hasselblad\FlexColor v4.8.9.1\
-      C:\Program Files\sorbis\sorbis.exe
-      C:\Program Files\sorbis\*.dll
+      C:\Program Files\ExampleApp\ExampleApp.exe
+      C:\Program Files\ExampleApp\*.dll
       %USERPROFILE%\go\bin\*
       C:\Program Files\PowerShell\*\pwsh.exe
       C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
