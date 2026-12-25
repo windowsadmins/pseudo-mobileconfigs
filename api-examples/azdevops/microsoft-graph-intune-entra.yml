@@ -438,7 +438,7 @@ stages:
               function Get-RepoProfileNames {
                   param([string] $ProfilesDir)
                   if (-not (Test-Path $ProfilesDir)) {
-                      return @()
+                      throw "Profiles directory not found: $ProfilesDir"
                   }
                   $items = Get-ChildItem -Path $ProfilesDir -Recurse -Include '*.yaml'
                   $names = @()
@@ -450,7 +450,9 @@ stages:
                               $names += $yaml.displayName
                           }
                       }
-                      catch {}
+                      catch {
+                          throw "Cannot read $($item.FullName); nothing is deleted while a profile is unreadable: $_"
+                      }
                   }
                   return $names
               }
@@ -1132,6 +1134,11 @@ stages:
               $ProfilesCatalogPath = "$(Build.SourcesDirectory)\profiles"
               $ChangedCatalogProfiles = "$(detectCatalogChanges.changedCatalogProfiles)"
 
+              # A repo with no Settings Catalog profiles stops this stage, because the
+              # sweep below would delete every policy that is not excluded. Set to
+              # $true only when that is what you want.
+              $AllowEmptyCatalog = $false
+
               # Exclusion array - Settings Catalog policies to keep even if not in repo
               # Supports exact matches and wildcard patterns (e.g., "Local Admins -*")
               $ExcludeFromDeletion = @(
@@ -1266,7 +1273,7 @@ stages:
               function Get-RepoCatalogProfileNames {
                   param([string]$ProfilesDir)
                   if (-not (Test-Path $ProfilesDir)) {
-                      return @()
+                      throw "Profiles directory not found: $ProfilesDir"
                   }
                   $items = Get-ChildItem -Path $ProfilesDir -Recurse -Include '*.yaml'
                   $names = @()
@@ -1278,7 +1285,9 @@ stages:
                               $names += $yaml.displayName
                           }
                       }
-                      catch {}
+                      catch {
+                          throw "Cannot read $($item.FullName); nothing is deleted while a profile is unreadable: $_"
+                      }
                   }
                   return $names
               }
@@ -1722,6 +1731,12 @@ stages:
               try {
                   Write-Host "Processing Settings Catalog profiles..."
 
+                  # Read the repo before touching the tenant: every delete below trusts this list
+                  $repoCatalogProfileNames = @(Get-RepoCatalogProfileNames -ProfilesDir $ProfilesCatalogPath)
+                  if ($repoCatalogProfileNames.Count -eq 0 -and -not $AllowEmptyCatalog) {
+                      throw "No Settings Catalog profiles found in $ProfilesCatalogPath. Nothing was deleted. Check the path and the checkout, or set `$AllowEmptyCatalog to `$true to delete every policy that is not excluded."
+                  }
+
                   $token = Get-AccessToken
                   $existingPolicies = Get-AllSettingsCatalogPolicies -AccessToken $token
                   Write-Host "Found $($existingPolicies.Count) existing Settings Catalog policies in Intune."
@@ -1739,7 +1754,6 @@ stages:
                       Write-Host "No Settings Catalog YAML profiles found in: $ProfilesCatalogPath"
                       
                       # Still check for policies to delete
-                      $repoCatalogProfileNames = @()
                       $toDelete = @()
                       foreach ($policy in $existingPolicies) {
                           $displayName = $policy.name
@@ -1780,7 +1794,6 @@ stages:
                   Write-Host "Found $($profiles.Count) Settings Catalog YAML profiles to process."
 
                   # Identify and DELETE Settings Catalog policies not in repo (excluding protected ones)
-                  $repoCatalogProfileNames = Get-RepoCatalogProfileNames -ProfilesDir $ProfilesCatalogPath
                   $toDelete = @()
                   foreach ($policy in $existingPolicies) {
                       $displayName = $policy.name
